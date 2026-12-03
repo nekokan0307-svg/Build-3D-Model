@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141a">
+  <title>Wings of Freedom</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: clamp(14px, 4vw, 40px);
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: #10141a;
+      color: #f7f2e8;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { width: min(100%, 960px); }
+    h1 {
+      margin: 0 0 0.35em;
+      font: 600 clamp(1.75rem, 5vw, 2.75rem)/1.2 system-ui, sans-serif;
+      letter-spacing: -0.025em;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #65717d;
+      border-radius: clamp(14px, 3vw, 24px);
+      background: #303b48;
+    }
+    model-viewer {
+      display: block;
+      width: 100%;
+      height: clamp(220px, 66vh, 650px);
+      height: clamp(220px, 66svh, 650px);
+      --progress-bar-color: #f6cf8c;
+    }
+    #status {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+    #status[hidden] { display: none; }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-top: 8px;
+    }
+    footer p { margin: 0; color: #d2d8df; font-size: 0.9rem; }
+    button {
+      min-height: 44px;
+      padding: 6px 16px;
+      border: 1px solid #65717d;
+      border-radius: 999px;
+      background: #232c36;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible { outline: 2px solid #f6cf8c; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Wings of Freedom</h1>
+    <div class="stage">
+      <model-viewer id="viewer" alt="Wings of Freedom 3D model" aria-describedby="instructions"
+        camera-controls touch-action="none" disable-pan interaction-prompt="none"
+        auto-rotate auto-rotate-delay="2000" rotation-per-second="6deg"
+        loading="eager"></model-viewer>
+      <p id="status" role="status">Loading 3D model…</p>
+    </div>
+    <footer>
+      <p id="instructions">Drag to rotate · <span id="zoom-hint">Pinch or scroll to zoom</span></p>
+      <button id="reset" type="button" disabled>Reset view</button>
+    </footer>
+  </main>
+  <script type="module">
+    const viewer = document.querySelector('#viewer');
+    const status = document.querySelector('#status');
+    const reset = document.querySelector('#reset');
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const syncRotation = () => viewer.toggleAttribute('auto-rotate', !reducedMotion.matches);
+    syncRotation();
+    reducedMotion.addEventListener('change', syncRotation);
+
+    if (matchMedia('(pointer: coarse)').matches) {
+      document.querySelector('#zoom-hint').textContent = 'Pinch to zoom';
+    }
+
+    try {
+      await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js');
+      viewer.addEventListener('load', () => {
+        const { theta, phi, radius } = viewer.getCameraOrbit();
+        const fieldOfView = viewer.getFieldOfView();
+        reset.addEventListener('click', () => {
+          viewer.resetTurntableRotation?.();
+          viewer.cameraOrbit = `${theta}rad ${phi}rad ${radius}m`;
+          viewer.fieldOfView = `${fieldOfView}deg`;
+        });
+        status.hidden = true;
+        reset.disabled = false;
+      }, { once: true });
+
+      viewer.addEventListener('error', () => {
+        status.textContent = 'The 3D model could not load. Try reopening this page in a browser with WebGL enabled.';
+        status.hidden = false;
+        reset.disabled = true;
+      });
+      viewer.src = './wings_of_freedom-star-3056.glb';
+    } catch (error) {
+      status.textContent = 'The 3D viewer could not start. Check your internet connection and reload.';
+      console.error(error);
+    }
+  </script>
+  <noscript>This viewer requires JavaScript.</noscript>
+</body>
+</html>
